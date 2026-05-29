@@ -1,0 +1,1257 @@
+<!DOCTYPE html>
+<html lang="en" class="no-js">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Content Plans — Razr Techs</title>
+<link href="assets/fonts/fonts.css" rel="stylesheet">
+<style>
+:root {
+  --black:      #000000;
+  --black-deep: #050505;
+  --black-card: #0a0a0a;
+  --black-card2:#111111;
+  --border:     #1a1a1a;
+  --border-mid: #222222;
+  --border-hi:  #2e2e2e;
+  --white:      #ffffff;
+  --off-white:  #e8e8e8;
+  --muted:      #555555;
+  --muted-mid:  #777777;
+  --cyan:       #C5FF15;
+  /* FIX #4: Removed unused variables: --cyan-dim, --cyan-glow, --cyan-border, --green, --green-dim */
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; scroll-padding-top: 100px; }
+
+body {
+  font-family: 'Inter', sans-serif;
+  background: var(--black);
+  color: var(--white);
+  line-height: 1.6;
+  overflow-x: hidden;
+}
+
+/* ── NOISE TEXTURE OVERLAY ── */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.4;
+}
+
+/* ── GLOW BLOBS ── */
+.glow-blob {
+  position: fixed;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 0;
+  filter: blur(120px);
+  opacity: 0.07;
+}
+.glow-blob.g1 {
+  width: 600px; height: 600px;
+  background: var(--cyan);
+  top: -200px; left: -200px;
+}
+.glow-blob.g2 {
+  width: 400px; height: 400px;
+  background: var(--cyan);
+  bottom: 10%; right: -100px;
+}
+
+/* ── ANIMATIONS ── */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(30px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+/* FIX #5: Removed unused @keyframes scanline */
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0; }
+}
+/* FIX #5: glowPulse kept and now applied to .plan.featured — FIX #1: rgba corrected */
+@keyframes glowPulse {
+  0%, 100% { box-shadow: 0 0 20px rgba(197,255,21,0.15); }
+  50%       { box-shadow: 0 0 40px rgba(197,255,21,0.3), 0 0 80px rgba(197,255,21,0.1); }
+}
+
+.reveal {
+  opacity: 0;
+  transform: translateY(20px);
+  transition: opacity 0.8s cubic-bezier(0.16,1,0.3,1), transform 0.8s cubic-bezier(0.16,1,0.3,1);
+}
+.reveal.visible { opacity: 1; transform: none; }
+/* Fail-safe: if JS is disabled, show all content instead of a blank page */
+.no-js .reveal { opacity: 1; transform: none; }
+
+/* ── NAV ── */
+nav {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 24px 60px;
+  border-bottom: 1px solid transparent;
+  transition: border-color 0.4s, background 0.4s;
+}
+nav.scrolled {
+  background: rgba(0,0,0,0.85);
+  backdrop-filter: blur(20px);
+  border-bottom-color: var(--border);
+}
+.nav-logo img {
+  height: 28px;
+  filter: brightness(0) invert(1);
+}
+.nav-right { display: flex; align-items: center; gap: 32px; }
+.nav-link {
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--muted-mid);
+  text-decoration: none;
+  transition: color 0.2s;
+}
+.nav-link:hover { color: var(--white); }
+.nav-cta {
+  font-family: 'Syne', sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--black);
+  background: var(--cyan);
+  padding: 10px 22px;
+  border: none;
+  cursor: pointer;
+  text-decoration: none;
+  transition: all 0.2s;
+  clip-path: polygon(8px 0%, 100% 0%, calc(100% - 8px) 100%, 0% 100%);
+}
+.nav-cta:hover {
+  background: var(--white);
+  box-shadow: 0 0 30px rgba(197,255,21,0.4); /* FIX #1 */
+}
+
+/* ── HERO ── */
+.hero {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 120px 60px 80px;
+  position: relative;
+  overflow: hidden;
+}
+.hero-grid-bg {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(197,255,21,0.03) 1px, transparent 1px),   /* FIX #1 */
+    linear-gradient(90deg, rgba(197,255,21,0.03) 1px, transparent 1px); /* FIX #1 */
+  background-size: 80px 80px;
+  /* FIX #7: added -webkit- prefix for Safari */
+  -webkit-mask-image: radial-gradient(ellipse 80% 80% at 50% 50%, black 30%, transparent 100%);
+  mask-image: radial-gradient(ellipse 80% 80% at 50% 50%, black 30%, transparent 100%);
+}
+.hero-label {
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--cyan);
+  margin-bottom: 32px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.hero-label::before {
+  content: '';
+  width: 32px;
+  height: 1px;
+  background: var(--cyan);
+}
+.hero h1 {
+  font-family: 'Syne', sans-serif;
+  font-size: clamp(52px, 8vw, 110px);
+  font-weight: 800;
+  line-height: 0.95;
+  letter-spacing: -2px;
+  text-transform: uppercase;
+  margin-bottom: 48px;
+  max-width: 900px;
+}
+.hero h1 .line2 {
+  -webkit-text-stroke: 1px rgba(255,255,255,0.25);
+  color: transparent;
+}
+.hero h1 .accent { color: var(--cyan); }
+.hero-sub {
+  font-size: 16px;
+  font-weight: 300;
+  color: var(--muted-mid);
+  max-width: 480px;
+  line-height: 1.7;
+  margin-bottom: 56px;
+}
+.hero-actions { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; }
+.btn-primary {
+  font-family: 'Syne', sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--black);
+  background: var(--cyan);
+  padding: 16px 36px;
+  border: none;
+  cursor: pointer;
+  text-decoration: none; /* FIX #3 */
+  display: inline-block;
+  transition: all 0.25s;
+  clip-path: polygon(10px 0%, 100% 0%, calc(100% - 10px) 100%, 0% 100%);
+  position: relative;
+}
+.btn-primary:hover {
+  background: var(--white);
+  box-shadow: 0 0 40px rgba(197,255,21,0.5); /* FIX #1 */
+  transform: translateY(-2px);
+}
+.btn-outline {
+  font-family: 'DM Mono', monospace;
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 1px;
+  color: var(--muted-mid);
+  text-decoration: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  transition: color 0.2s;
+  border: none;
+  background: none;
+  cursor: pointer;
+}
+.btn-outline::after { content: '↓'; font-size: 14px; transition: transform 0.2s; }
+.btn-outline:hover { color: var(--white); }
+.btn-outline:hover::after { transform: translateY(3px); }
+
+.hero-stats {
+  display: flex;
+  gap: 0;
+  border: 1px solid var(--border);
+  margin-top: 80px;
+  max-width: 700px;
+}
+.hero-stat {
+  flex: 1;
+  padding: 24px 28px;
+  border-right: 1px solid var(--border);
+}
+.hero-stat:last-child { border-right: none; }
+.hero-stat-val {
+  font-family: 'Syne', sans-serif;
+  font-size: 32px;
+  font-weight: 800;
+  color: var(--white);
+  line-height: 1;
+  margin-bottom: 4px;
+}
+.hero-stat-val span { color: var(--cyan); }
+.hero-stat-label {
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 1px;
+  color: var(--muted);
+  text-transform: uppercase;
+}
+
+/* ── MARQUEE STRIP ── */
+.marquee-strip {
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  padding: 14px 0;
+  overflow: hidden;
+  white-space: nowrap;
+  background: var(--black-card);
+}
+.marquee-inner {
+  display: inline-flex;
+  animation: marquee 20s linear infinite;
+  gap: 0;
+}
+@keyframes marquee {
+  0%   { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+.marquee-item {
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--muted);
+  padding: 0 40px;
+  display: inline-flex;
+  align-items: center;
+  gap: 40px;
+}
+.marquee-item::after {
+  content: '◆';
+  color: var(--cyan);
+  font-size: 6px;
+}
+
+/* ── SECTION ── */
+.section {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 100px 60px;
+  position: relative;
+  z-index: 1;
+}
+.sec-label {
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--cyan);
+  margin-bottom: 20px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.sec-label::before { content: '//'; }
+.sec-title {
+  font-family: 'Syne', sans-serif;
+  font-size: clamp(32px, 4vw, 52px);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -1px;
+  text-transform: uppercase;
+  margin-bottom: 16px;
+}
+.sec-sub {
+  font-size: 15px;
+  font-weight: 300;
+  color: var(--muted-mid);
+  max-width: 460px;
+  line-height: 1.7;
+}
+
+/* ── PROBLEM ── */
+.problems-bg {
+  background: var(--black-card);
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+.problem-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1px;
+  background: var(--border);
+  margin-top: 56px;
+  border: 1px solid var(--border);
+}
+.problem-card {
+  background: var(--black-card);
+  padding: 40px 32px;
+  position: relative;
+  overflow: hidden;
+  transition: background 0.3s;
+}
+.problem-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+  background: var(--border-hi);
+  transition: background 0.3s;
+}
+.problem-card:hover { background: var(--black-card2); }
+.problem-card:hover::before { background: var(--cyan); }
+.problem-num {
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  color: var(--muted);
+  letter-spacing: 2px;
+  margin-bottom: 24px;
+}
+.problem-icon { font-size: 32px; margin-bottom: 16px; display: block; }
+.problem-title {
+  font-family: 'Syne', sans-serif;
+  font-size: 18px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 12px;
+  color: var(--white);
+}
+.problem-text { font-size: 13px; color: var(--muted-mid); line-height: 1.65; font-weight: 300; }
+
+/* ── PRICING ── */
+.plans-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1px;
+  background: var(--border);
+  border: 1px solid var(--border);
+  margin-top: 56px;
+}
+
+.plan {
+  background: var(--black-card);
+  padding: 44px 32px 36px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  transition: background 0.3s;
+}
+.plan:hover { background: #0d0d0d; }
+
+.plan.featured {
+  background: var(--black-card2);
+  position: relative;
+  /* FIX #5: glowPulse now applied here — FIX #1: rgba corrected inside @keyframes */
+  animation: glowPulse 3s ease-in-out infinite;
+}
+.plan.featured::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+  background: var(--cyan);
+  box-shadow: 0 0 20px rgba(197,255,21,0.5); /* FIX #1 */
+}
+
+.plan-badge {
+  position: absolute;
+  top: 20px; right: 20px;
+  font-family: 'DM Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--black);
+  background: var(--cyan);
+  padding: 4px 10px;
+  font-weight: 500;
+}
+
+.plan-index {
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 2px;
+  color: var(--muted);
+  margin-bottom: 12px;
+}
+.plan.featured .plan-index { color: var(--cyan); }
+
+.plan-name {
+  font-family: 'Syne', sans-serif;
+  font-size: 28px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: -0.5px;
+  color: var(--white);
+  margin-bottom: 6px;
+}
+
+.plan-tagline {
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  color: var(--muted);
+  margin-bottom: 32px;
+  letter-spacing: 0.5px;
+}
+
+.plan-price {
+  margin-bottom: 8px;
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+}
+.price-sym { font-size: 20px; color: var(--muted); font-weight: 300; font-family: 'Inter', sans-serif; }
+.price-num {
+  font-family: 'Syne', sans-serif;
+  font-size: 64px;
+  font-weight: 800;
+  color: var(--white);
+  line-height: 1;
+  letter-spacing: -2px;
+}
+.plan.featured .price-num { color: var(--cyan); }
+.price-per {
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  color: var(--muted);
+  align-self: flex-end;
+  padding-bottom: 8px;
+}
+
+.plan-note {
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 1px;
+  color: var(--cyan);
+  margin-bottom: 32px;
+}
+
+.plan-divider {
+  height: 1px;
+  background: var(--border);
+  margin-bottom: 28px;
+}
+
+.plan-features {
+  list-style: none;
+  flex: 1;
+  margin-bottom: 32px;
+}
+.plan-features li {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  font-size: 13px;
+  font-weight: 300;
+  color: var(--muted-mid);
+  padding: 9px 0;
+  border-bottom: 1px solid var(--border);
+  line-height: 1.4;
+}
+.plan-features li:last-child { border-bottom: none; }
+.feat-mark {
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  color: var(--muted);
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+.plan.featured .feat-mark { color: var(--cyan); }
+.feat-bold { font-weight: 500; color: var(--white); }
+
+/* FIX #6: Removed unused .plan-time CSS block */
+
+.plan-btn {
+  display: block;
+  width: 100%;
+  font-family: 'Syne', sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  text-align: center;
+  padding: 14px;
+  border: none;
+  cursor: pointer;
+  transition: all 0.25s;
+  clip-path: polygon(8px 0%, 100% 0%, calc(100% - 8px) 100%, 0% 100%);
+}
+.plan-btn.ghost {
+  background: transparent;
+  border: 1px solid var(--border-hi);
+  color: var(--muted-mid);
+  clip-path: none;
+}
+.plan-btn.ghost:hover { border-color: var(--white); color: var(--white); }
+.plan-btn.solid {
+  background: var(--cyan);
+  color: var(--black);
+}
+.plan-btn.solid:hover {
+  background: var(--white);
+  box-shadow: 0 0 40px rgba(197,255,21,0.4); /* FIX #1 */
+}
+
+/* ── SERVICE TABLE ── */
+.table-wrap {
+  margin-top: 48px;
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+.svc-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.svc-table thead th {
+  font-family: 'DM Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 2.5px;
+  text-transform: uppercase;
+  color: var(--muted);
+  padding: 16px 24px;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+  background: var(--black-card);
+}
+.svc-table tbody tr {
+  border-bottom: 1px solid var(--border);
+  transition: background 0.2s;
+}
+.svc-table tbody tr:last-child { border-bottom: none; }
+.svc-table tbody tr:hover { background: var(--black-card2); }
+.svc-table tbody td { padding: 18px 24px; vertical-align: middle; }
+.svc-name-cell { display: flex; align-items: center; gap: 14px; }
+.svc-num {
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  color: var(--muted);
+  width: 24px;
+  flex-shrink: 0;
+}
+.svc-name { font-size: 13px; font-weight: 500; color: var(--white); margin-bottom: 2px; }
+.svc-desc { font-size: 11px; color: var(--muted); font-weight: 300; }
+.svc-spec {
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  color: var(--muted);
+}
+.tier-dots { display: flex; gap: 6px; }
+.tdot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: var(--border-hi);
+}
+.tdot.on { background: var(--cyan); box-shadow: 0 0 6px rgba(197,255,21,0.5); } /* FIX #1 */
+
+/* ── ADD-ONS ── */
+.addons-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1px;
+  background: var(--border);
+  border: 1px solid var(--border);
+  margin-top: 48px;
+}
+.addon {
+  background: var(--black-card);
+  padding: 28px;
+  transition: background 0.2s;
+  position: relative;
+}
+.addon::after {
+  content: '';
+  position: absolute;
+  bottom: 0; left: 28px; right: 28px;
+  height: 1px;
+  background: transparent;
+  transition: background 0.3s;
+}
+.addon:hover { background: var(--black-card2); }
+.addon:hover::after { background: var(--cyan); }
+.addon-icon { font-size: 20px; margin-bottom: 12px; display: block; }
+.addon-name { font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: var(--white); margin-bottom: 6px; }
+.addon-desc { font-size: 12px; font-weight: 300; color: var(--muted); line-height: 1.55; margin-bottom: 16px; }
+.addon-price {
+  font-family: 'Syne', sans-serif;
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--cyan);
+}
+
+/* ── PROCESS ── */
+.process-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1px;
+  background: var(--border);
+  border: 1px solid var(--border);
+  margin-top: 56px;
+}
+.process-step {
+  background: var(--black-card);
+  padding: 36px 28px;
+  position: relative;
+  transition: background 0.3s;
+}
+.process-step:hover { background: var(--black-card2); }
+.step-n {
+  font-family: 'Syne', sans-serif;
+  font-size: 64px;
+  font-weight: 800;
+  color: var(--border-hi);
+  line-height: 1;
+  margin-bottom: 20px;
+  transition: color 0.3s;
+}
+.process-step:hover .step-n { color: rgba(197,255,21,0.15); } /* FIX #1 */
+.step-title { font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 10px; }
+.step-desc { font-size: 12px; font-weight: 300; color: var(--muted-mid); line-height: 1.6; }
+
+/* ── FAQ ── */
+.faq-list { margin-top: 48px; border: 1px solid var(--border); }
+.faq {
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.faq:last-child { border-bottom: none; }
+.faq:hover { background: var(--black-card); }
+.faq-q {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 24px 28px;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--off-white);
+  gap: 24px;
+  user-select: none;
+}
+.faq-icon {
+  font-family: 'DM Mono', monospace;
+  font-size: 18px;
+  color: var(--muted);
+  flex-shrink: 0;
+  transition: all 0.3s;
+  line-height: 1;
+}
+.faq.open .faq-icon { color: var(--cyan); transform: rotate(45deg); }
+.faq-a {
+  font-size: 13px;
+  font-weight: 300;
+  color: var(--muted-mid);
+  line-height: 1.7;
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height 0.4s cubic-bezier(0.16,1,0.3,1), padding 0.3s;
+  padding: 0 28px;
+}
+.faq.open .faq-a { max-height: 500px; padding: 0 28px 24px; }
+
+/* ── FINAL CTA ── */
+.cta-section {
+  background: var(--black-card);
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  padding: 120px 60px;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+.cta-section::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 800px;
+  height: 400px;
+  background: radial-gradient(ellipse, rgba(197,255,21,0.06) 0%, transparent 70%); /* FIX #1 */
+  pointer-events: none;
+}
+.cta-section h2 {
+  font-family: 'Syne', sans-serif;
+  font-size: clamp(40px, 6vw, 80px);
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: -2px;
+  line-height: 0.95;
+  color: var(--white);
+  margin-bottom: 24px;
+}
+.cta-section h2 em { font-style: normal; color: var(--cyan); }
+.cta-section p {
+  font-size: 15px;
+  font-weight: 300;
+  color: var(--muted-mid);
+  max-width: 400px;
+  margin: 0 auto 48px;
+  line-height: 1.7;
+}
+.cta-btns { display: flex; align-items: center; justify-content: center; gap: 20px; flex-wrap: wrap; }
+/* FIX #2: btn-large and btn-text are now <a> tags, so add text-decoration: none */
+.btn-large {
+  font-family: 'Syne', sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--black);
+  background: var(--cyan);
+  padding: 18px 44px;
+  border: none;
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-block;
+  transition: all 0.25s;
+  clip-path: polygon(12px 0%, 100% 0%, calc(100% - 12px) 100%, 0% 100%);
+}
+.btn-large:hover {
+  background: var(--white);
+  box-shadow: 0 0 60px rgba(197,255,21,0.5); /* FIX #1 */
+  transform: translateY(-2px);
+}
+.btn-text {
+  font-family: 'DM Mono', monospace;
+  font-size: 12px;
+  color: var(--muted);
+  background: none;
+  border: none;
+  cursor: pointer;
+  letter-spacing: 1px;
+  transition: color 0.2s;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.btn-text::after { content: '→'; }
+.btn-text:hover { color: var(--white); }
+
+/* ── FOOTER ── */
+footer {
+  background: var(--black);
+  border-top: 1px solid var(--border);
+  padding: 40px 60px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 20px;
+}
+footer img { height: 22px; filter: brightness(0) invert(1); opacity: 0.5; }
+.footer-links { display: flex; gap: 32px; }
+.footer-link {
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--muted);
+  text-decoration: none;
+  transition: color 0.2s;
+}
+.footer-link:hover { color: var(--cyan); }
+.footer-copy {
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  color: var(--muted);
+  letter-spacing: 1px;
+}
+
+/* ── RESPONSIVE ── */
+@media (max-width: 900px) {
+  nav { padding: 20px 24px; }
+  .nav-right .nav-link { display: none; }
+  .hero { padding: 100px 24px 60px; }
+  .hero-stats { flex-wrap: wrap; }
+  .section { padding: 64px 24px; }
+  .plans-grid { grid-template-columns: 1fr; }
+  .problem-grid { grid-template-columns: 1fr; }
+  .process-grid { grid-template-columns: 1fr 1fr; }
+  .addons-grid { grid-template-columns: 1fr 1fr; }
+  .cta-section { padding: 80px 24px; }
+  footer { padding: 28px 24px; flex-direction: column; align-items: flex-start; }
+  .footer-links { flex-wrap: wrap; gap: 16px; }
+}
+</style>
+</head>
+<body>
+
+<div class="glow-blob g1"></div>
+<div class="glow-blob g2"></div>
+
+<!-- NAV -->
+<nav id="nav">
+  <a href="https://www.razrtechs.com" class="nav-logo">
+    <img src="https://cdn.prod.website-files.com/69e29d6d1a9aaf5a5ff8ce88/69e29d6d1a9aaf5a5ff8ce96_razr%20logo.svg" alt="Razr Techs">
+  </a>
+  <div class="nav-right">
+    <a href="#pricing" class="nav-link">Pricing</a>
+    <a href="#services" class="nav-link">Services</a>
+    <a href="#process" class="nav-link">Process</a>
+    <a href="#contact" class="nav-cta">Let's Create</a>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-grid-bg"></div>
+  <div class="hero-label">Content Plans — Razr Techs</div>
+  <h1>
+    Content That<br>
+    <span class="line2">Cuts Through</span><br>
+    The <span class="accent">Noise.</span>
+  </h1>
+  <p class="hero-sub">Done-for-you blog posts, emails, and social content. Delivered monthly. Built for brands that refuse to be ignored.</p>
+  <div class="hero-actions">
+    <a href="#pricing" class="btn-primary">View Plans</a>
+    <button class="btn-outline" onclick="document.getElementById('process').scrollIntoView({behavior:'smooth'})">How it works</button>
+  </div>
+  <div class="hero-stats reveal">
+    <div class="hero-stat">
+      <div class="hero-stat-val">0<span>h</span></div>
+      <div class="hero-stat-label">Time spent writing</div>
+    </div>
+    <div class="hero-stat">
+      <div class="hero-stat-val">48<span>h</span></div>
+      <div class="hero-stat-label">Client onboarding</div>
+    </div>
+    <div class="hero-stat">
+      <div class="hero-stat-val">4<span>+</span></div>
+      <div class="hero-stat-label">Blog posts monthly</div>
+    </div>
+    <div class="hero-stat">
+      <div class="hero-stat-val">1<span>x</span></div>
+      <div class="hero-stat-label">Revision included</div>
+    </div>
+  </div>
+</section>
+
+<!-- MARQUEE -->
+<div class="marquee-strip">
+  <div class="marquee-inner">
+    <span class="marquee-item">Brand-Matched Voice</span>
+    <span class="marquee-item">No Long-Term Contracts</span>
+    <span class="marquee-item">Monthly Retainer</span>
+    <span class="marquee-item">Cancel Anytime</span>
+    <span class="marquee-item">SEO-Optimised Content</span>
+    <span class="marquee-item">Delivered via Google Docs</span>
+    <span class="marquee-item">1 Revision Per Piece</span>
+    <span class="marquee-item">48hr Onboarding</span>
+    <span class="marquee-item">Brand-Matched Voice</span>
+    <span class="marquee-item">No Long-Term Contracts</span>
+    <span class="marquee-item">Monthly Retainer</span>
+    <span class="marquee-item">Cancel Anytime</span>
+    <span class="marquee-item">SEO-Optimised Content</span>
+    <span class="marquee-item">Delivered via Google Docs</span>
+    <span class="marquee-item">1 Revision Per Piece</span>
+    <span class="marquee-item">48hr Onboarding</span>
+  </div>
+</div>
+
+<!-- PROBLEM -->
+<section class="problems-bg">
+  <div class="section">
+    <div class="sec-label reveal">The Problem</div>
+    <h2 class="sec-title reveal">Most Businesses<br>Know They Need Content.<br>Almost None Have Time.</h2>
+    <div class="problem-grid">
+      <div class="problem-card reveal">
+        <div class="problem-num">01 / 03</div>
+        <span class="problem-icon">⏰</span>
+        <div class="problem-title">You're too busy to write</div>
+        <p class="problem-text">Between clients, operations, and growth — content keeps getting pushed to "next week." Then next month. Then never.</p>
+      </div>
+      <div class="problem-card reveal">
+        <div class="problem-num">02 / 03</div>
+        <span class="problem-icon">💸</span>
+        <div class="problem-title">Agencies cost a fortune</div>
+        <p class="problem-text">Traditional content agencies charge $3,000–$10,000/month. Most businesses can't justify the price tag or the contract.</p>
+      </div>
+      <div class="problem-card reveal">
+        <div class="problem-num">03 / 03</div>
+        <span class="problem-icon">🎲</span>
+        <div class="problem-title">Freelancers are inconsistent</div>
+        <p class="problem-text">Great month, then silence. Missed deadlines, off-brand writing, and zero accountability month to month.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PRICING -->
+<section class="section" id="pricing">
+  <div class="sec-label reveal">Transparent Pricing</div>
+  <h2 class="sec-title reveal">Three Plans.<br>One Mission.</h2>
+  <p class="sec-sub reveal">Every plan includes a brand voice brief, monthly content calendar, and one revision round per piece.</p>
+  <div class="plans-grid">
+
+    <!-- Starter -->
+    <div class="plan reveal">
+      <div class="plan-index">// 01</div>
+      <div class="plan-name">Starter</div>
+      <div class="plan-tagline">Get consistent. Show up online.</div>
+      <div class="plan-price">
+        <span class="price-sym">$</span>
+        <span class="price-num">500</span>
+        <span class="price-per">/mo</span>
+      </div>
+      <div class="plan-note">→ Our entry-level package</div>
+      <div class="plan-divider"></div>
+      <ul class="plan-features">
+        <li><span class="feat-mark">[+]</span><span><span class="feat-bold">4 Blog Posts</span> — 800–1,000 words, SEO-ready</span></li>
+        <li><span class="feat-mark">[+]</span><span><span class="feat-bold">8 Social Captions</span> — IG, FB, or LinkedIn</span></li>
+        <li><span class="feat-mark">[+]</span><span><span class="feat-bold">4 Email Newsletters</span> — weekly, with subject lines</span></li>
+        <li><span class="feat-mark">[+]</span><span><span class="feat-bold">Monthly Content Calendar</span> — all topics pre-planned</span></li>
+        <li><span class="feat-mark">[+]</span><span>Brand voice brief (one-time setup)</span></li>
+        <li><span class="feat-mark">[+]</span><span>1 revision round per deliverable</span></li>
+      </ul>
+      <button class="plan-btn solid" onclick="document.getElementById('contact').scrollIntoView({behavior:'smooth'})">Get Started →</button>
+    </div>
+
+    <!-- Growth -->
+    <div class="plan featured reveal">
+      <div class="plan-badge">Most Popular</div>
+      <div class="plan-index">// 02</div>
+      <div class="plan-name">Growth</div>
+      <div class="plan-tagline">Build authority. Drive real traffic.</div>
+      <div class="plan-price">
+        <span class="price-sym">$</span>
+        <span class="price-num">1,000</span>
+        <span class="price-per">/mo</span>
+      </div>
+      <div class="plan-note">→ Our Most Popular Package</div>
+      <div class="plan-divider"></div>
+      <ul class="plan-features">
+        <li><span class="feat-mark">[+]</span><span><span class="feat-bold">8 Blog Posts</span> — 1,000–1,200 words, keyword-targeted</span></li>
+        <li><span class="feat-mark">[+]</span><span><span class="feat-bold">20 Social Captions</span> — 5 per week, all platforms</span></li>
+        <li><span class="feat-mark">[+]</span><span><span class="feat-bold">8 Email Newsletters</span> — bi-weekly + welcome sequence</span></li>
+        <li><span class="feat-mark">[+]</span><span><span class="feat-bold">Monthly Strategy Call</span> — 30 min content planning</span></li>
+        <li><span class="feat-mark">[+]</span><span>Meta descriptions for every blog post</span></li>
+        <li><span class="feat-mark">[+]</span><span>Competitor content analysis</span></li>
+        <li><span class="feat-mark">[+]</span><span>Full content calendar with topic strategy</span></li>
+        <li><span class="feat-mark">[+]</span><span>1 revision round per deliverable</span></li>
+      </ul>
+      <button class="plan-btn solid" onclick="document.getElementById('contact').scrollIntoView({behavior:'smooth'})">Get Started →</button>
+    </div>
+
+    <!-- Pro -->
+    <div class="plan reveal">
+      <div class="plan-index">// 03</div>
+      <div class="plan-name">Pro</div>
+      <div class="plan-tagline">Full content partner. Hands-free.</div>
+      <div class="plan-price">
+        <span class="price-sym">$</span>
+        <span class="price-num">2,000</span>
+        <span class="price-per">/mo</span>
+      </div>
+      <div class="plan-note">→ Best Value Package</div>
+      <div class="plan-divider"></div>
+      <ul class="plan-features">
+        <li><span class="feat-mark">[+]</span><span><span class="feat-bold">Everything in Growth</span> — plus:</span></li>
+        <li><span class="feat-mark">[+]</span><span><span class="feat-bold">Unlimited Social Posts</span> — daily if needed</span></li>
+        <li><span class="feat-mark">[+]</span><span><span class="feat-bold">Weekly Email</span> — 4 full campaigns per month</span></li>
+        <li><span class="feat-mark">[+]</span><span><span class="feat-bold">Ad Copy</span> — Facebook & Google, 2 sets/month</span></li>
+        <li><span class="feat-mark">[+]</span><span><span class="feat-bold">1 Website Copy Page</span> per month</span></li>
+        <li><span class="feat-mark">[+]</span><span>Full content repurposing (blog → email → social)</span></li>
+        <li><span class="feat-mark">[+]</span><span>Priority 48-hour turnaround</span></li>
+        <li><span class="feat-mark">[+]</span><span>Quarterly content audit & strategy review</span></li>
+      </ul>
+      <button class="plan-btn solid" onclick="document.getElementById('contact').scrollIntoView({behavior:'smooth'})">Get Started →</button>
+    </div>
+  </div>
+</section>
+
+<!-- SERVICE TABLE -->
+<section style="background:var(--black-card);border-top:1px solid var(--border);border-bottom:1px solid var(--border);" id="services">
+  <div class="section">
+    <div class="sec-label reveal">Full Service Menu</div>
+    <h2 class="sec-title reveal">Every Deliverable,<br>Defined.</h2>
+    <p class="sec-sub reveal">Every piece is written in your brand voice, reviewed before delivery, and revised until you approve it.</p>
+    <div class="table-wrap reveal">
+      <table class="svc-table">
+        <thead>
+          <tr>
+            <th style="width:44%">Service</th>
+            <th>Specifications</th>
+            <th>Plan Availability</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><div class="svc-name-cell"><span class="svc-num">01</span><div><div class="svc-name">Blog Post / Article</div><div class="svc-desc">SEO-optimized, brand-voiced, meta description included</div></div></div></td>
+            <td><span class="svc-spec">800–1,200 words</span></td>
+            <td><div class="tier-dots"><div class="tdot on"></div><div class="tdot on"></div><div class="tdot on"></div></div></td>
+          </tr>
+          <tr>
+            <td><div class="svc-name-cell"><span class="svc-num">02</span><div><div class="svc-name">Email Newsletter</div><div class="svc-desc">3 subject line options, CTA, brand-matched sign-off</div></div></div></td>
+            <td><span class="svc-spec">200–350 words</span></td>
+            <td><div class="tier-dots"><div class="tdot on"></div><div class="tdot on"></div><div class="tdot on"></div></div></td>
+          </tr>
+          <tr>
+            <td><div class="svc-name-cell"><span class="svc-num">03</span><div><div class="svc-name">Social Media Captions</div><div class="svc-desc">Platform-specific hook, CTA, and hashtags per batch</div></div></div></td>
+            <td><span class="svc-spec">5 captions / batch</span></td>
+            <td><div class="tier-dots"><div class="tdot on"></div><div class="tdot on"></div><div class="tdot on"></div></div></td>
+          </tr>
+          <tr>
+            <td><div class="svc-name-cell"><span class="svc-num">04</span><div><div class="svc-name">Monthly Content Calendar</div><div class="svc-desc">Topics, dates, formats, and goals — pre-approved</div></div></div></td>
+            <td><span class="svc-spec">Full 30-day plan</span></td>
+            <td><div class="tier-dots"><div class="tdot on"></div><div class="tdot on"></div><div class="tdot on"></div></div></td>
+          </tr>
+          <tr>
+            <td><div class="svc-name-cell"><span class="svc-num">05</span><div><div class="svc-name">Email Sequence</div><div class="svc-desc">Welcome, nurture, or re-engagement series</div></div></div></td>
+            <td><span class="svc-spec">5-email series</span></td>
+            <td><div class="tier-dots"><div class="tdot"></div><div class="tdot on"></div><div class="tdot on"></div></div></td>
+          </tr>
+          <tr>
+            <td><div class="svc-name-cell"><span class="svc-num">06</span><div><div class="svc-name">Website Copy Page</div><div class="svc-desc">Homepage, About, Services, or Landing page</div></div></div></td>
+            <td><span class="svc-spec">400–700 words</span></td>
+            <td><div class="tier-dots"><div class="tdot"></div><div class="tdot"></div><div class="tdot on"></div></div></td>
+          </tr>
+          <tr>
+            <td><div class="svc-name-cell"><span class="svc-num">07</span><div><div class="svc-name">Ad Copy</div><div class="svc-desc">Facebook or Google — headlines, body, and CTA variants</div></div></div></td>
+            <td><span class="svc-spec">2 sets / month</span></td>
+            <td><div class="tier-dots"><div class="tdot"></div><div class="tdot"></div><div class="tdot on"></div></div></td>
+          </tr>
+          <tr>
+            <td><div class="svc-name-cell"><span class="svc-num">08</span><div><div class="svc-name">Content Repurposing</div><div class="svc-desc">Blog post → email + 5 social captions automatically</div></div></div></td>
+            <td><span class="svc-spec">Per blog post</span></td>
+            <td><div class="tier-dots"><div class="tdot"></div><div class="tdot"></div><div class="tdot on"></div></div></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ADD-ONS -->
+<section class="section">
+  <div class="sec-label reveal">À La Carte</div>
+  <h2 class="sec-title reveal">Need Something Extra?</h2>
+  <p class="sec-sub reveal">Add-ons bolt onto any plan — or order one-time with no retainer required.</p>
+  <div class="addons-grid">
+    <div class="addon reveal">
+      <span class="addon-icon">📝</span>
+      <div class="addon-name">Extra Blog Post</div>
+      <div class="addon-desc">One additional SEO article beyond your plan. Same quality, same turnaround.</div>
+      <div class="addon-price">$75</div>
+    </div>
+    <div class="addon reveal">
+      <span class="addon-icon">🎯</span>
+      <div class="addon-name">5-Email Sequence</div>
+      <div class="addon-desc">Welcome, nurture, or re-engagement — delivered complete in one batch.</div>
+      <div class="addon-price">$200</div>
+    </div>
+    <div class="addon reveal">
+      <span class="addon-icon">🖥</span>
+      <div class="addon-name">Website Copy Page</div>
+      <div class="addon-desc">One polished page: Homepage, About, Services, or a landing page.</div>
+      <div class="addon-price">$150</div>
+    </div>
+    <div class="addon reveal">
+      <span class="addon-icon">🔍</span>
+      <div class="addon-name">Content Audit</div>
+      <div class="addon-desc">Full review of existing content, gap analysis, and a 90-day roadmap.</div>
+      <div class="addon-price">$250</div>
+    </div>
+    <div class="addon reveal">
+      <span class="addon-icon">⚡</span>
+      <div class="addon-name">Rush Delivery</div>
+      <div class="addon-desc">Any deliverable returned in 24 hours. Add to any piece on any plan.</div>
+      <div class="addon-price">+$50/piece</div>
+    </div>
+    <div class="addon reveal">
+      <span class="addon-icon">🎨</span>
+      <div class="addon-name">Brand Voice Guide</div>
+      <div class="addon-desc">A standalone voice, tone, and audience doc your whole team can use.</div>
+      <div class="addon-price">$175</div>
+    </div>
+  </div>
+</section>
+
+<!-- PROCESS -->
+<section style="background:var(--black-card);border-top:1px solid var(--border);border-bottom:1px solid var(--border);" id="process">
+  <div class="section">
+    <div class="sec-label reveal">The Process</div>
+    <h2 class="sec-title reveal">Up & Running<br>in 48 Hours.</h2>
+    <p class="sec-sub reveal">Four steps from your first conversation to your first content delivery.</p>
+    <div class="process-grid">
+      <div class="process-step reveal">
+        <div class="step-n">01</div>
+        <div class="step-title">Discovery Call</div>
+        <div class="step-desc">20 minutes. We learn your business, your goals, and what content you need most right now.</div>
+      </div>
+      <div class="process-step reveal">
+        <div class="step-n">02</div>
+        <div class="step-title">Brand Onboarding</div>
+        <div class="step-desc">You answer a short questionnaire. We build your custom brand voice brief and keep it on file.</div>
+      </div>
+      <div class="process-step reveal">
+        <div class="step-n">03</div>
+        <div class="step-title">Content Calendar</div>
+        <div class="step-desc">We plan your entire month upfront. You approve every topic before we write a single word.</div>
+      </div>
+      <div class="process-step reveal">
+        <div class="step-n">04</div>
+        <div class="step-title">Monthly Delivery</div>
+        <div class="step-desc">Content arrives in your Google Docs on schedule. Review, approve, and publish. Every month.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FAQ -->
+<section class="section">
+  <div class="sec-label reveal">Common Questions</div>
+  <h2 class="sec-title reveal">Everything You're Wondering.</h2>
+  <div class="faq-list reveal">
+    <div class="faq" onclick="toggleFaq(this)">
+      <div class="faq-q">Do I have to sign a long-term contract? <span class="faq-icon">+</span></div>
+      <div class="faq-a">No contracts. No lock-ins. Every plan is month-to-month. Cancel with 30 days' notice, any time — no questions asked. We earn your business every month.</div>
+    </div>
+    <div class="faq" onclick="toggleFaq(this)">
+      <div class="faq-q">Will the content actually sound like my brand? <span class="faq-icon">+</span></div>
+      <div class="faq-a">Yes — that's exactly what the brand voice brief is for. During onboarding we document your tone, audience, language preferences, and things to avoid. Every piece is written against that brief. If something feels off, one revision is always included free.</div>
+    </div>
+    <div class="faq" onclick="toggleFaq(this)">
+      <div class="faq-q">How much time will this take from me each month? <span class="faq-icon">+</span></div>
+      <div class="faq-a">Very little. About 30–60 minutes for the initial onboarding, then roughly 1–2 hours per month to approve your content calendar and review deliverables. That's it. We handle everything else.</div>
+    </div>
+    <div class="faq" onclick="toggleFaq(this)">
+      <div class="faq-q">How do I receive the content? <span class="faq-icon">+</span></div>
+      <div class="faq-a">All content is delivered via shared Google Docs. Review, comment, and approve directly in the document. No new software to learn — just a link in your inbox.</div>
+    </div>
+    <div class="faq" onclick="toggleFaq(this)">
+      <div class="faq-q">Can I change plans or cancel? <span class="faq-icon">+</span></div>
+      <div class="faq-a">Absolutely. Switch plans at the start of any new month, with no penalty. Many clients start on Starter to verify quality and upgrade within 60–90 days. Full cancellation requires 30 days written notice.</div>
+    </div>
+    <div class="faq" onclick="toggleFaq(this)">
+      <div class="faq-q">What if I'm not happy with a piece? <span class="faq-icon">+</span></div>
+      <div class="faq-a">Every deliverable includes one full revision round at no charge. Send your consolidated feedback and we'll return the revised version within 48 hours. Additional revision rounds are available for $25/piece if needed.</div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<!-- FIX #2: Replaced alert() buttons with real <a> links -->
+<section class="cta-section" id="contact">
+  <h2>Ready to Stop<br><em>Struggling</em><br>with Content?</h2>
+  <p>Book a free 20-minute call. No pitch, no pressure — just a conversation about what your business needs.</p>
+  <div class="cta-btns">
+    <a href="https://calendly.com/khaled-razrtechs/30min" target="_blank" rel="noopener noreferrer" class="btn-large">Book a Free Call</a>
+    <a href="mailto:Khaled@razrtechs.com" class="btn-text">Or email us directly</a>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <img src="https://cdn.prod.website-files.com/69e29d6d1a9aaf5a5ff8ce88/69e29d6d1a9aaf5a5ff8ce9a_logo%20razr%20tech.svg" alt="Razr Techs">
+  <div class="footer-links">
+    <a href="#pricing" class="footer-link">Pricing</a>
+    <a href="#services" class="footer-link">Services</a>
+    <a href="#process" class="footer-link">Process</a>
+    <a href="#contact" class="footer-link">Contact</a>
+  </div>
+  <div class="footer-copy">© 2026 Razr Techs · No Contracts · Cancel Anytime</div>
+</footer>
+
+<script>
+// JS is running — remove the no-js fallback so scroll reveal can take over
+document.documentElement.classList.remove('no-js');
+
+// Scroll reveal
+const obs = new IntersectionObserver((entries) => {
+  entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+}, { threshold: 0.1 });
+document.querySelectorAll('.reveal').forEach(el => obs.observe(el));
+
+// Nav scroll
+window.addEventListener('scroll', () => {
+  document.getElementById('nav').classList.toggle('scrolled', window.scrollY > 60);
+});
+
+// FAQ
+function toggleFaq(el) {
+  const open = el.classList.contains('open');
+  document.querySelectorAll('.faq.open').forEach(f => f.classList.remove('open'));
+  if (!open) el.classList.add('open');
+}
+</script>
+</body>
+</html>
